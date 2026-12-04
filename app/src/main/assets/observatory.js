@@ -1,10 +1,9 @@
-import { Simulation, SCENARIOS, AU_KM } from './sim.js';
+import { Simulation, AU_KM } from './sim.js';
 import { PlanetScene, paintThumbnail } from './scene.js';
 import { mountFlight } from './flight.js';
 import { icon, iconsIn } from './icons.js';
 import {
   $,
-  escape as esc,
   catalogNumbers,
   scenarioName,
   typeName,
@@ -20,6 +19,7 @@ import {
   drawProfile,
 } from './observatory-data.js';
 import { createLab } from './system-lab.js';
+import { createExploreTools } from './explore.js';
 
 const navPages = [
   ['observe', 'observe', 'Observe'],
@@ -28,10 +28,13 @@ const navPages = [
   ['flight', 'flight', 'Flight deck'],
   ['log', 'book', 'Logbook'],
 ];
+// Set a useful starting pace when opening each preset in the sandbox.
+const sandboxRates = { solar: 0.25, moons: 0.25, encounter: 7, eight: 7, binary: 7, trojans: 30, generated: 7 };
 const settings = Object.assign(
   { orbits: true, labels: true, stars: true, trails: false, grid: false },
   read('display', {}),
 );
+let advanced = read('workspace', 'explore') === 'advanced';
 let sim = new Simulation('solar'),
   selected = 'saturn',
   mode = 'focus',
@@ -70,7 +73,7 @@ function unpack(saved) {
   const restored = Simulation.restore(saved.sim);
   sim = restored;
   selected = sim.getBody(saved.selected)?.id || sim.bodies[0].id;
-  mode = saved.mode === 'system' ? 'system' : 'focus';
+  mode = ['system', 'nearby'].includes(saved.mode) ? saved.mode : 'focus';
   rate = rates.some((r) => r[0] === saved.rate) ? saved.rate : 0.25;
   playing = saved.playing !== false;
   lastCatalog = '';
@@ -99,7 +102,7 @@ function toast(message) {
 function selectBody(id, fromGesture = false) {
   if (!sim.getBody(id)) return;
   selected = id;
-  if (fromGesture && mode === 'system') {
+  if (fromGesture && mode !== 'focus') {
     mode = 'focus';
     scene.resetCamera();
   }
@@ -126,10 +129,11 @@ function closeDialog() {
   status();
 }
 function selectScenario(next, preferred = '') {
+  explore.forgetUndo();
   sim = next;
   selected = sim.getBody(preferred)?.id || (sim.scenarioId === 'solar' ? 'saturn' : sim.bodies[0].id);
   mode = sim.scenarioId === 'solar' ? 'focus' : 'system';
-  rate = sim.scenarioId === 'moons' ? 1 / 24 : 0.25;
+  rate = advanced ? (sim.scenarioId === 'moons' ? 1 / 24 : 0.25) : sandboxRates[sim.scenarioId];
   playing = true;
   lastCatalog = '';
   lastFrame = 0;
@@ -146,17 +150,30 @@ const api = {
   get selected() {
     return selectedBody();
   },
-  selectBody,
   selectScenario,
   showPage,
   openDialog,
   closeDialog,
   refresh,
-  persist,
   toast,
   pack,
+  bodyEdited(newSelection) {
+    explore.forgetUndo();
+    selected = sim.getBody(newSelection)?.id ?? selectedBody().id;
+    refresh();
+    persist();
+  },
+  viewNearby(id, suggestedRate) {
+    selected = id;
+    mode = 'nearby';
+    rate = suggestedRate ?? rate;
+    scene.resetCamera();
+    refresh();
+    persist();
+  },
   load(saved) {
     unpack(saved);
+    explore.forgetUndo();
     scene.resetCamera();
     showPage('observe');
     refresh();
@@ -164,6 +181,7 @@ const api = {
   },
 };
 const lab = createLab(api);
+const explore = createExploreTools(api);
 document.querySelectorAll('.main-nav,.mobile-nav').forEach((nav) => {
   nav.innerHTML = navPages
     .map(
@@ -179,13 +197,32 @@ document.querySelectorAll('.main-nav,.mobile-nav').forEach((nav) => {
     .join('');
 });
 iconsIn(document);
-$('rate').innerHTML = rates
+const rateOptions = rates
   .map(([n, label]) => '<option value="' + n + '">' + label + '</option>')
   .join('');
-$('rate').addEventListener('change', () => {
-  rate = Number($('rate').value);
-  persist();
-});
+for (const selector of [$('rate'), $('easy-rate')]) {
+  selector.innerHTML = rateOptions;
+  selector.addEventListener('change', () => {
+    rate = Number(selector.value);
+    syncRate();
+    persist();
+  });
+}
+function syncRate() {
+  $('rate').value = String(rate);
+  $('easy-rate').value = String(rate);
+}
+function setWorkspace(useAdvanced) {
+  advanced = useAdvanced;
+  document.body.classList.toggle('in-explore', !advanced);
+  $('workspace-button').innerHTML = advanced
+    ? icon('left') + 'Back to sandbox'
+    : icon('sliders') + 'Advanced tools';
+  $('workspace-label').textContent = advanced ? 'ORBITAL SIMULATOR' : 'SPACE SANDBOX';
+  $('catalog-title').textContent = advanced ? 'Body catalog' : 'Choose a world';
+  try { write('workspace', advanced ? 'advanced' : 'explore'); } catch {}
+  showPage('observe');
+}
 function status() {
   const held = !playing || suspended || !$('overlay').hidden;
   document.body.classList.toggle('is-paused', held);
@@ -197,9 +234,11 @@ function status() {
         : held
           ? 'SIM HELD'
           : 'SIM LIVE';
-  $('play').innerHTML = icon(playing ? 'pause' : 'play');
-  $('play').setAttribute('aria-label', playing ? 'Pause simulation' : 'Resume simulation');
-  $('play').title = playing ? 'Pause simulation' : 'Resume simulation';
+  for (const button of [$('play'), $('easy-play')]) {
+    button.innerHTML = icon(playing ? 'pause' : 'play');
+    button.setAttribute('aria-label', playing ? 'Pause simulation' : 'Resume simulation');
+    button.title = playing ? 'Pause simulation' : 'Resume simulation';
+  }
 }
 async function showInstrument(id) {
   if (!instruments[id]) return;
@@ -322,6 +361,10 @@ function renderCatalog() {
   $('body-count').textContent = sim.bodies.length + ' OBJECTS';
 }
 function updateNumbers() {
+  if (!advanced) {
+    $('easy-clock').textContent = 'Day ' + format(sim.time, 2);
+    return;
+  }
   const body = selectedBody(),
     orbit = sim.orbit(body.id);
   $('clock').textContent = stamp(sim);
@@ -354,31 +397,36 @@ function refresh() {
     return;
   }
   if (page !== 'observe') return;
+  $('workspace-title').textContent = advanced ? 'Observatory' : scenarioName(sim.scenarioId);
   const num = sim.scenarioId === 'solar' ? catalogNumbers[body.id] : null;
-  $('target-code').textContent =
-    mode === 'focus'
-      ? num
-        ? 'SOL  /  ' + num
-        : scenarioName(sim.scenarioId).toUpperCase() + '  /  ' + typeName(body).toUpperCase()
-      : 'N-BODY  /  SYSTEM VIEW';
-  $('target-name').textContent = mode === 'focus' ? body.name : scenarioName(sim.scenarioId);
-  $('target-type').textContent =
-    mode === 'focus'
-      ? typeName(body) +
-        (body.parentId
-          ? '  ·  ' + (sim.getBody(body.parentId)?.name || 'Primary') + ' orbit'
-          : '  ·  System primary')
-      : sim.bodies.length +
-        ' interacting bodies' +
+  const parent = sim.getBody(body.parentId);
+  const parentName = parent?.name === 'Sun' ? 'the Sun' : parent?.name;
+  $('target-name').textContent = body.name;
+  $('target-type').textContent = parent ? typeName(body) + '  ·  Orbits ' + parentName : typeName(body);
+  if (mode === 'system') {
+    $('target-code').textContent = 'N-BODY  /  SYSTEM VIEW';
+    if (advanced) {
+      $('target-name').textContent = scenarioName(sim.scenarioId);
+      $('target-type').textContent = sim.bodies.length + ' interacting bodies' +
         (sim.scenarioId === 'solar' ? '  ·  Compressed distances' : '');
-  $('camera-hint').textContent = mode === 'focus' ? 'Drag to orbit' : 'Tap a body to focus';
+    } else {
+      $('target-type').textContent = 'Selected on the system map';
+    }
+  } else if (mode === 'nearby') {
+    $('target-code').textContent = 'LOCAL ORBITS';
+  } else {
+    $('target-code').textContent = num ? 'SOL  /  ' + num :
+      scenarioName(sim.scenarioId).toUpperCase() + '  /  ' + typeName(body).toUpperCase();
+  }
+  $('camera-hint').textContent = mode === 'focus' ? 'Drag to rotate' : 'Tap a body for a close-up';
   document.querySelectorAll('[data-mode]').forEach((b) => {
     const on = b.dataset.mode === mode;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  $('rate').value = String(rate);
-  $('metric-grid').innerHTML = metrics(body);
+  syncRate();
+  if (advanced) $('metric-grid').innerHTML = metrics(body);
+  else explore.update();
   renderCatalog();
   updateNumbers();
   status();
@@ -407,7 +455,14 @@ function frame(now) {
     measuredTime += stepOnce(days);
   }
   if (page === 'observe' && $('overlay').hidden && now - lastDraw >= 1000 / 40 - 2) {
-    scene.render(sim, { selectedId: selected, mode, ...settings });
+    const nearby = mode === 'nearby';
+    scene.render(sim, {
+      ...settings,
+      selectedId: selected,
+      mode: nearby ? 'system' : mode,
+      neighborhoodId: nearby ? selected : null,
+      trails: !advanced && nearby ? true : settings.trails,
+    });
     lastDraw = now;
   }
   if (now - lastNumbers > 350) {
@@ -482,7 +537,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (el.dataset.body) {
-    selectBody(el.dataset.body);
+    selectBody(el.dataset.body, !advanced);
     return;
   }
   if (el.dataset.mode) {
@@ -493,6 +548,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   switch (el.dataset.act) {
+    case 'explore':
+      e.preventDefault();
+      setWorkspace(false);
+      break;
+    case 'workspace':
+      setWorkspace(!advanced);
+      break;
     case 'settings':
       showSettings();
       break;
@@ -528,7 +590,7 @@ document.addEventListener('click', (e) => {
       persist();
       break;
     default:
-      lab.action(el);
+      if (advanced || !explore.action(el)) lab.action(el);
   }
 });
 window.siderealBack = () => {
@@ -538,6 +600,10 @@ window.siderealBack = () => {
   }
   if (page !== 'observe') {
     showPage('observe');
+    return true;
+  }
+  if (advanced) {
+    setWorkspace(false);
     return true;
   }
   persist();
@@ -577,5 +643,5 @@ document.addEventListener('visibilitychange', () => {
   lastFrame = 0;
   if (document.hidden) persist();
 });
-showPage('observe');
+setWorkspace(advanced);
 requestAnimationFrame(frame);

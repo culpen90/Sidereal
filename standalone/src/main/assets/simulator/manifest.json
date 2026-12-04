@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Sidereal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "browser_specific_settings": { "gecko": { "id": "sidereal@observatory.local" } },
   "permissions": ["nativeMessaging", "geckoViewAddons"],
   "content_security_policy": "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"

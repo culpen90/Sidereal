@@ -30,6 +30,7 @@ export const NODES = {
   transfer: 'Transfer window',
 };
 export const MISSIONS = {
+  free: 'Free flight',
   relay: 'Relay insertion',
   survey: 'Inclination survey',
   station: 'Station rendezvous',
@@ -62,13 +63,9 @@ export function primaryFromBody(b) {
   return { id, name: String(b.name || b.id), radius: b.radiusKm, mu: b.mass * 398600.4355, color };
 }
 
-export function startFlight(body, mission = 'relay') {
+export function startFlight(body, mission = 'free') {
   const startRadius = body.radius * 1.16;
   const speed = Math.sqrt(body.mu / startRadius);
-  // Select reachable targets even in the deep gravity wells of giant planets.
-  const targetRadius = startRadius * (1 + Math.min(0.43, 2.7 / speed));
-  const transferTime = Math.PI * Math.sqrt(((startRadius + targetRadius) / 2) ** 3 / body.mu);
-  const stationRate = Math.sqrt(body.mu / targetRadius ** 3);
   const state = {
     version: 1,
     primary: body.id,
@@ -78,14 +75,18 @@ export function startFlight(body, mission = 'relay') {
     fuel: FUEL_MASS,
     time: 0,
     startRadius,
-    targetRadius,
-    targetInclination: Math.min(18, Math.atan(0.74 / speed) / rad),
-    stationPhase: Math.PI - stationRate * transferTime,
     status: 'flying',
     complete: false,
     burns: 0,
     pending: null,
   };
+  if (mission === 'free') return state;
+  // Select reachable targets even in the deep gravity wells of giant planets.
+  state.targetRadius = startRadius * (1 + Math.min(0.43, 2.7 / speed));
+  const transferTime = Math.PI * Math.sqrt(((startRadius + state.targetRadius) / 2) ** 3 / body.mu);
+  const stationRate = Math.sqrt(body.mu / state.targetRadius ** 3);
+  state.targetInclination = Math.min(18, Math.atan(0.74 / speed) / rad);
+  state.stationPhase = Math.PI - stationRate * transferTime;
   if (mission === 'landing') {
     const height = clamp(0.0035 * body.radius, 3, 8);
     const g = body.mu / body.radius ** 2;
@@ -290,6 +291,7 @@ export function stationAt(s, b, t = s.time) {
 
 export function nodeDelay(s, b, node) {
   if (node === 'now') return 0;
+  if (s.mission === 'free' && node === 'transfer') return Infinity;
   const o = elements(s.r, s.v, b.mu);
   if (node === 'transfer') {
     if (!o.bound || o.e > 0.04 || o.radius >= s.targetRadius * 0.99) return Infinity;
@@ -322,6 +324,8 @@ export function preview(s, b, dir, amount, node) {
 }
 
 export function missionProgress(s, b) {
+  if (s.mission === 'free')
+    return { nearTarget: false, circular: false, distance: null, relativeSpeed: null, achieved: false };
   const o = elements(s.r, s.v, b.mu);
   const tolerance = Math.min(0.025 * s.targetRadius, 0.12 * (s.targetRadius - s.startRadius));
   const nearTarget = Math.abs(o.apo - s.targetRadius) < tolerance;
@@ -349,6 +353,7 @@ export function missionProgress(s, b) {
 }
 
 export function guidance(s, b) {
+  if (s.mission === 'free') return null;
   const o = elements(s.r, s.v, b.mu);
   if (s.status !== 'flying' || !o.bound || s.complete) return null;
   if (s.mission === 'survey') {
@@ -509,14 +514,15 @@ export function validFlight(s, b) {
         typeof s.lander.brake === 'boolean')) &&
     vector(s.r) &&
     vector(s.v) &&
-    [s.time, s.fuel, s.startRadius, s.targetRadius, s.stationPhase, s.targetInclination, s.burns].every(
-      Number.isFinite,
-    ) &&
+    [s.time, s.fuel, s.startRadius, s.burns].every(Number.isFinite) &&
+    (s.mission === 'free'
+      ? !s.complete && s.status !== 'landed'
+      : [s.targetRadius, s.stationPhase, s.targetInclination].every(Number.isFinite) &&
+        s.targetRadius > s.startRadius) &&
     s.time >= 0 &&
     s.fuel >= 0 &&
     s.fuel <= FUEL_MASS &&
     s.startRadius > b.radius &&
-    s.targetRadius > s.startRadius &&
     len(s.r) >= b.radius * 0.99999 &&
     typeof s.complete === 'boolean' &&
     (!s.pending ||

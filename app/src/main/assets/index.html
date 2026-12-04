@@ -10,10 +10,11 @@
     />
     <title>Sidereal · Orbital simulator</title>
     <link rel="stylesheet" href="observatory.css" />
+    <link rel="stylesheet" href="explore.css" />
   </head>
-  <body>
+  <body class="in-explore">
     <header class="topbar">
-      <a class="brand" href="#observe" data-page="observe" aria-label="Sidereal observatory">
+      <a class="brand" href="#observe" data-act="explore" aria-label="Sidereal home">
         <svg class="brand-mark" viewBox="0 0 42 42" aria-hidden="true">
           <ellipse
             cx="21"
@@ -33,6 +34,9 @@
         <span>Sidereal</span>
       </a>
       <nav class="main-nav" aria-label="Main navigation"></nav>
+      <button class="workspace-button" data-act="workspace" id="workspace-button">
+        <i data-icon="sliders"></i>Advanced tools
+      </button>
       <div class="header-tools">
         <span class="live-dot"></span><span id="head-status">SIM LIVE</span><span class="vline"></span
         ><button
@@ -49,11 +53,13 @@
       <section id="observe" class="page current">
         <div class="page-heading">
           <div>
-            <div class="eyebrow"><span class="signal-line"></span> ORBITAL SIMULATOR</div>
-            <h1>Observatory</h1>
+            <div class="eyebrow"><span class="signal-line"></span><span id="workspace-label">SPACE SANDBOX</span></div>
+            <h1 id="workspace-title">Solar System</h1>
           </div>
-          <div class="view-switch" aria-label="Camera view">
+          <button class="explore-only system-picker" data-act="choose-system"><i data-icon="systems"></i>Change system</button>
+          <div class="view-switch advanced-only" aria-label="Camera view">
             <button data-mode="focus"><i data-icon="focus"></i>Focus</button
+            ><button data-mode="nearby"><i data-icon="observe"></i>Nearby</button
             ><button data-mode="system"><i data-icon="orbits"></i>System</button>
           </div>
         </div>
@@ -82,6 +88,7 @@
               </div>
               <div class="view-foot">
                 <span><i data-icon="drag"></i><span id="camera-hint">Drag to orbit</span></span>
+                <small class="explore-only" id="easy-clock" title="Simulated days elapsed"></small>
                 <div class="cam-tools">
                   <button data-act="out" aria-label="Zoom out"><i data-icon="minus"></i></button
                   ><button data-act="reset-camera" aria-label="Reset camera">
@@ -89,16 +96,45 @@
                   ><button data-act="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
                 </div>
               </div>
+              <div class="explore-only explore-bar">
+                <div class="easy-camera" role="group" aria-label="Camera view">
+                  <button data-mode="focus">Close-up</button>
+                  <button data-mode="nearby">Nearby</button>
+                  <button data-mode="system">Map</button>
+                </div>
+                <div class="easy-time">
+                  <button data-act="play" id="easy-play" aria-label="Pause simulation"></button>
+                  <select id="easy-rate" aria-label="Time speed"></select>
+                </div>
+              </div>
             </article>
             <section class="catalog-block">
               <div class="section-label">
-                <h3>Body catalog</h3>
+                <h3 id="catalog-title">Choose a world</h3>
                 <span id="body-count" class="micro"></span>
               </div>
               <div class="catalog" id="catalog" aria-label="Select celestial body"></div>
             </section>
           </div>
-          <aside class="inspector">
+          <aside class="experiments explore-only" aria-label="Sandbox tools">
+            <h2>Play with gravity</h2>
+            <button class="sandbox-action" data-act="add-companion">
+              <span class="tool-art satellite-art" aria-hidden="true"><img src="surfaces/portraits/moon.png" alt="" /></span>
+              <span><strong id="companion-label">Add a moon</strong><small id="companion-hint"></small></span>
+            </button>
+            <button class="sandbox-action" data-act="toss-comet">
+              <span class="tool-art comet-art" aria-hidden="true"><img src="surfaces/portraits/stone.png" alt="" /></span>
+              <span><strong>Toss a comet</strong><small>Send it on a long, looping orbit</small></span>
+            </button>
+            <button class="sandbox-action" data-act="gravity">
+              <span class="tool-art mass-art" aria-hidden="true"><i data-icon="gravity"></i></span>
+              <span><strong>Change gravity</strong><small id="gravity-hint"></small></span>
+            </button>
+            <div class="change-note" id="change-note" hidden>
+              <p id="change-description"></p><button data-act="undo-change" title="Rewind to before this change">Undo</button>
+            </div>
+          </aside>
+          <aside class="inspector advanced-only">
             <div class="inspector-header">
               <span class="tile-icon"><i data-icon="activity"></i></span>
               <h3>Telemetry</h3>
@@ -120,7 +156,7 @@
             </div>
           </aside>
         </div>
-        <div class="transport">
+        <div class="transport advanced-only">
           <span class="clock-icon"><i data-icon="clock"></i></span>
           <div class="time-readout"><span class="micro">SIMULATION TIME</span><b id="clock"></b></div>
           <div class="play-controls">

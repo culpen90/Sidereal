@@ -435,13 +435,13 @@ function portrait(surface) {
   return portraits.get(surface);
 }
 
-export function paintThumbnail(canvas, body) {
+export function paintThumbnail(canvas, body, { pixelSize, onPaint } = {}) {
   const style = styleFor(body);
   const image = portrait(style.surface);
   const rect = canvas.getBoundingClientRect();
   const size = Math.min(
     160,
-    Math.max(40, Math.round((rect.width || 42) * Math.min(2, devicePixelRatio || 1))),
+    Math.max(40, pixelSize ?? Math.round((rect.width || 42) * Math.min(2, devicePixelRatio || 1))),
   );
   canvas.width = canvas.height = size;
   const identity = body.id + body.color + style.surface;
@@ -460,6 +460,7 @@ export function paintThumbnail(canvas, body) {
       }
       ctx.putImageData(imageData, 0, 0);
     }
+    onPaint?.();
   };
   if (image.complete && image.naturalWidth) draw();
   else image.addEventListener('load', draw, { once: true });

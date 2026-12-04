@@ -125,6 +125,7 @@ function profileArt(canvas, system) {
 }
 export function createLab(api) {
   let listRequest = 0;
+  let changingSystem = false;
   const storedFlight = () => read('flight-events', []);
   window.addEventListener('sidereal-flight-event', (e) => {
     if (!e.detail?.title) return;
@@ -321,8 +322,7 @@ export function createLab(api) {
           patch.velocity = vel.map((x) => (x * 86400) / AU_KM);
         api.sim.editBody(b.id, patch);
         api.closeDialog();
-        api.refresh();
-        api.persist();
+        api.bodyEdited();
         api.toast('Updated ' + patch.name);
       },
       '<button type="button" class="danger" data-act="remove" data-id="' +
@@ -369,7 +369,7 @@ export function createLab(api) {
           color: f.get('color'),
         });
         api.closeDialog();
-        api.selectBody(b.id);
+        api.bodyEdited(b.id);
         api.showPage('observe');
         api.toast(b.name + ' inserted');
       },
@@ -526,7 +526,7 @@ export function createLab(api) {
                 '</small></div></div>',
             )
             .join('')
-        : '<p class="notice">Fly a mission to record your maneuvers here.</p>') +
+        : '<p class="notice">Fly a spacecraft to record your maneuvers here.</p>') +
       '</section></div></div>';
     snapshots('getAll')
       .then((rows) => {
@@ -561,10 +561,19 @@ export function createLab(api) {
     const id = el.dataset.id;
     try {
       switch (el.dataset.act) {
+        case 'random-system':
         case 'scenario': {
-          const next = new Simulation(id);
-          await backup();
-          api.selectScenario(next);
+          if (changingSystem) break;
+          changingSystem = true;
+          try {
+            const next = el.dataset.act === 'scenario'
+              ? new Simulation(id)
+              : Simulation.generate({ seed: crypto.getRandomValues(new Uint32Array(1))[0] });
+            await backup();
+            api.selectScenario(next);
+          } finally {
+            changingSystem = false;
+          }
           break;
         }
         case 'generate':
@@ -605,8 +614,7 @@ export function createLab(api) {
               await backup();
               api.sim.removeBody(id);
               api.closeDialog();
-              api.refresh();
-              api.persist();
+              api.bodyEdited();
             },
           );
           break;
