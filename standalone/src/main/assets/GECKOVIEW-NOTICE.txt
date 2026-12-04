@@ -1,0 +1,5 @@
+The Sidereal standalone APK includes Mozilla GeckoView 161.0.20261130185826.
+GeckoView is distributed under the Mozilla Public License, version 2.0.
+The engine's source is available at
+https://hg.mozilla.org/releases/mozilla-release/rev/7a5e357cc05ed44e67d9b67ab2b68a53af1df835
+The license text is available at https://www.mozilla.org/MPL/2.0/.

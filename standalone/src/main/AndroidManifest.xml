@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <application android:enableOnBackInvokedCallback="true" android:dataExtractionRules="@xml/backup_rules"
+        android:label="Sidereal Standalone" android:icon="@drawable/ic_sidereal" android:theme="@style/AppTheme"
+        android:allowBackup="false" android:hardwareAccelerated="true">
+        <activity android:name=".StandaloneActivity" android:exported="true"
+            android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

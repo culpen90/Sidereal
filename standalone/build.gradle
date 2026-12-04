@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' }
+
+// Package the same web application as a built-in Gecko extension. Its stable origin
+// gives localStorage and IndexedDB a persistent namespace without a network server.
+def simulatorAssets = tasks.register('stageSimulatorAssets', Sync) {
+    from rootProject.file('app/src/main/assets')
+    into layout.buildDirectory.dir('generated/simulator-assets/simulator')
+}
+
+def documentSource = tasks.register('stageDocumentSource', Sync) {
+    from(rootProject.file('app/src/main/java')) { include 'dev/sidereal/observatory/SnapshotDocuments.java' }
+    into layout.buildDirectory.dir('generated/document-source')
+}
+
+android {
+    namespace 'dev.sidereal.observatory.standalone'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        applicationId 'dev.sidereal.observatory.standalone'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    packaging.jniLibs.useLegacyPackaging = true
+    sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/document-source').get().asFile)
+    sourceSets.main.res.srcDir(rootProject.file('app/src/main/res'))
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/simulator-assets').get().asFile)
+    if (System.getenv('SIDEREAL_KEYSTORE')) {
+        signingConfigs {
+            distribution {
+                storeFile file(System.getenv('SIDEREAL_KEYSTORE'))
+                storePassword System.getenv('SIDEREAL_STORE_PASSWORD')
+                keyAlias 'sidereal'
+                keyPassword System.getenv('SIDEREAL_STORE_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.distribution
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn(simulatorAssets, documentSource) }
+
+dependencies {
+    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:161.0.20261130185826'
+}

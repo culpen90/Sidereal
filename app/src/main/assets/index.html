@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1016" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'"
+    />
+    <title>Sidereal · Orbital simulator</title>
+    <link rel="stylesheet" href="observatory.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#observe" data-page="observe" aria-label="Sidereal observatory">
+        <svg class="brand-mark" viewBox="0 0 42 42" aria-hidden="true">
+          <ellipse
+            cx="21"
+            cy="21"
+            rx="19"
+            ry="7"
+            transform="rotate(-29 21 21)"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <path
+            d="m21 3 2.6 12.9 8.8 5.1-8.8 4.6L21 39l-2.8-13.4L9.6 21l8.6-5.1z"
+            fill="currentColor"
+          />
+        </svg>
+        <span>Sidereal</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation"></nav>
+      <div class="header-tools">
+        <span class="live-dot"></span><span id="head-status">SIM LIVE</span><span class="vline"></span
+        ><button
+          class="icon-button"
+          data-act="settings"
+          aria-label="Display settings"
+          title="Display settings"
+        >
+          <i data-icon="settings"></i>
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <section id="observe" class="page current">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="signal-line"></span> ORBITAL SIMULATOR</div>
+            <h1>Observatory</h1>
+          </div>
+          <div class="view-switch" aria-label="Camera view">
+            <button data-mode="focus"><i data-icon="focus"></i>Focus</button
+            ><button data-mode="system"><i data-icon="orbits"></i>System</button>
+          </div>
+        </div>
+        <div class="observatory-grid">
+          <div class="view-column">
+            <article class="viewport">
+              <div class="view-header">
+                <div>
+                  <div id="target-code" class="eyebrow amber"></div>
+                  <h2 id="target-name"></h2>
+                  <p id="target-type"></p>
+                </div>
+                <button
+                  class="tiny-action"
+                  data-act="prev"
+                  aria-label="Previous body"
+                  title="Previous body"
+                >
+                  <i data-icon="left"></i></button
+                ><button class="tiny-action" data-act="next" aria-label="Next body" title="Next body">
+                  <i data-icon="right"></i>
+                </button>
+              </div>
+              <div class="scene-wrap">
+                <canvas id="scene" aria-label="Interactive three-dimensional planetary view"></canvas>
+              </div>
+              <div class="view-foot">
+                <span><i data-icon="drag"></i><span id="camera-hint">Drag to orbit</span></span>
+                <div class="cam-tools">
+                  <button data-act="out" aria-label="Zoom out"><i data-icon="minus"></i></button
+                  ><button data-act="reset-camera" aria-label="Reset camera">
+                    <i data-icon="focus"></i></button
+                  ><button data-act="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+                </div>
+              </div>
+            </article>
+            <section class="catalog-block">
+              <div class="section-label">
+                <h3>Body catalog</h3>
+                <span id="body-count" class="micro"></span>
+              </div>
+              <div class="catalog" id="catalog" aria-label="Select celestial body"></div>
+            </section>
+          </div>
+          <aside class="inspector">
+            <div class="inspector-header">
+              <span class="tile-icon"><i data-icon="activity"></i></span>
+              <h3>Telemetry</h3>
+              <span class="pulse-dot" title="Simulation readings"></span>
+            </div>
+            <div class="metric-grid" id="metric-grid"></div>
+            <div class="orbit-section">
+              <div class="section-label">
+                <h3>Orbital profile</h3>
+                <span id="primary-tag" class="micro"></span>
+              </div>
+              <canvas id="orbit-plot" aria-label="Projected orbit and current position"></canvas>
+              <div id="orbit-values"></div>
+            </div>
+            <div class="inspector-actions">
+              <button data-act="telescope"><i data-icon="aperture"></i>Observe signal</button
+              ><button data-act="compare"><i data-icon="compare"></i>Compare</button
+              ><button data-act="edit"><i data-icon="sliders"></i>Edit body</button>
+            </div>
+          </aside>
+        </div>
+        <div class="transport">
+          <span class="clock-icon"><i data-icon="clock"></i></span>
+          <div class="time-readout"><span class="micro">SIMULATION TIME</span><b id="clock"></b></div>
+          <div class="play-controls">
+            <button data-act="play" id="play" class="play" aria-label="Pause simulation"></button
+            ><button data-act="step" aria-label="Advance one simulation hour" title="Step one hour">
+              <i data-icon="step"></i>
+            </button>
+          </div>
+          <label class="rate"
+            ><span id="rate-label" class="micro">TIME RATE</span
+            ><select id="rate" aria-label="Simulation time rate"></select
+          ></label>
+        </div>
+      </section>
+      <section id="systems" class="page"></section>
+      <section id="universe" class="page">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="signal-line"></span>ASTROPHYSICS LAB</div>
+            <h1>Universe</h1>
+          </div>
+        </div>
+        <div class="universe-tabs" role="group" aria-label="Universe instruments">
+          <button data-instrument="galaxies">Galaxy encounter</button
+          ><button data-instrument="cosmology">Cosmic expansion</button
+          ><button data-instrument="relativity">Black holes</button
+          ><button data-instrument="stellar">Star clusters</button>
+        </div>
+        <div id="universe-host"></div>
+      </section>
+      <section id="flight" class="page">
+        <div class="flight-tabs universe-tabs" role="group" aria-label="Flight stations">
+          <button data-station="local">Orbital flight</button
+          ><button data-station="transfer">Transfer planner</button>
+        </div>
+        <div id="flight-host"></div>
+      </section>
+      <section id="log" class="page"></section>
+    </main>
+    <nav class="mobile-nav" aria-label="Main navigation"></nav>
+    <div class="overlay" id="overlay" hidden>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+        <header>
+          <h2 id="dialog-title"></h2>
+          <button data-act="close" class="icon-button" aria-label="Close dialog">
+            <i data-icon="x"></i>
+          </button>
+        </header>
+        <div id="dialog-body"></div>
+      </section>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="observatory.js"></script>
+  </body>
+</html>

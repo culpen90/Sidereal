@@ -1,0 +1,228 @@
+.gal-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(245px, 0.85fr);
+  gap: 18px;
+  color: var(--ink, #e8e9e5);
+  font-family: var(--sans, sans-serif);
+}
+.gal-visual,
+.gal-config {
+  min-width: 0;
+  background: #10171d;
+  border: 1px solid #29353c;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gal-visual > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 23px 11px;
+  background: #080d12;
+}
+.gal-kicker {
+  color: #d9b07d;
+  letter-spacing: 0.16em;
+  font: 600 10px var(--mono, monospace);
+  margin: 0 0 5px;
+}
+.gal-visual h2 {
+  font: normal clamp(25px, 3vw, 34px) var(--serif, Georgia, serif);
+  margin: 0;
+}
+.gal-live {
+  color: #b4d5c2;
+  font: 12px var(--mono, monospace);
+}
+.gal-screen {
+  position: relative;
+  min-height: 220px;
+  height: clamp(250px, 35vw, 438px);
+  background: #05080c;
+  overflow: hidden;
+}
+.gal-field,
+.gal-overlay {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.gal-field[hidden] {
+  display: none;
+}
+.gal-overlay {
+  touch-action: none;
+  cursor: grab;
+}
+.gal-overlay:active {
+  cursor: grabbing;
+}
+.gal-transport {
+  background: #080d12;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #1f2b32;
+}
+.gal-transport button,
+.gal-restart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #344149;
+  border-radius: 6px;
+  color: #d4dcd9;
+  background: #111a21;
+  cursor: pointer;
+}
+.gal-transport button {
+  height: 36px;
+  width: 38px;
+}
+.gal-transport .gal-play {
+  color: #1b1a18;
+  background: #e7bd87;
+  border-color: #e7bd87;
+}
+.gal-transport button svg,
+.gal-restart svg {
+  width: 16px;
+  height: 16px;
+}
+.gal-transport label,
+.gal-geometry,
+.gal-paths {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #b8c2c1;
+  font-size: 13px;
+}
+.gal-transport label {
+  margin-left: 8px;
+}
+.gal-transport select,
+.gal-geometry select {
+  background: #121a21;
+  border: 1px solid #344149;
+  border-radius: 5px;
+  color: #dce1dc;
+  padding: 6px;
+  min-height: 34px;
+  font: 12px var(--mono, monospace);
+}
+.gal-spacer {
+  flex: 1;
+}
+.gal-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #2b363c;
+}
+.gal-metrics > div {
+  padding: 15px 14px;
+  min-width: 0;
+}
+.gal-metrics > div + div {
+  border-left: 1px solid #29353c;
+}
+.gal-metrics span,
+.gal-metrics strong {
+  display: block;
+}
+.gal-metrics span {
+  color: #a7b2b4;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.gal-metrics strong {
+  font: 600 15px var(--mono, monospace);
+  white-space: nowrap;
+}
+.gal-config {
+  align-self: start;
+  padding: 21px;
+}
+.gal-config h3 {
+  margin: 0 0 18px;
+  font-size: 19px;
+  font-weight: 550;
+}
+.gal-geometry {
+  justify-content: space-between;
+  border-bottom: 1px solid #2a363c;
+  padding-bottom: 15px;
+}
+.gal-control {
+  display: block;
+  padding-top: 16px;
+}
+.gal-control > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c3cbca;
+}
+.gal-control output {
+  font: 12px var(--mono, monospace);
+  color: #edc18b;
+}
+.gal-control input {
+  accent-color: #d7ac77;
+  width: 100%;
+  margin: 7px 0 0;
+  min-height: 28px;
+}
+.gal-paths {
+  padding: 9px 0 14px;
+}
+.gal-paths input {
+  accent-color: #d7ac77;
+}
+.gal-restart {
+  width: 100%;
+  padding: 10px;
+  gap: 9px;
+  font-size: 13px;
+}
+.gal-assumption {
+  line-height: 1.55;
+  font-size: 12px;
+  color: #99a6aa;
+  margin: 15px 0 0;
+}
+.gal-assumption b {
+  font-weight: 500;
+  color: #bdc9ca;
+}
+@media (max-width: 760px) {
+  .gal-lab {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .gal-config {
+    padding: 17px;
+  }
+  .gal-screen {
+    height: clamp(235px, 62vw, 360px);
+  }
+  .gal-visual > header {
+    padding: 16px 15px 10px;
+  }
+  .gal-metrics > div {
+    padding: 12px 9px;
+  }
+  .gal-metrics strong {
+    font-size: 13px;
+  }
+  .gal-metrics span {
+    font-size: 10px;
+  }
+  .gal-transport {
+    padding: 7px 9px;
+    gap: 4px;
+  }
+}

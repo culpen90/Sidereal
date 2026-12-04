@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Sidereal</string>
+    <string name="renderer_unavailable">Sidereal needs Android System WebView 90 or newer. Update the system renderer or install Sidereal Standalone on this device.</string>
+</resources>

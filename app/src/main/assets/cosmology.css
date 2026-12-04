@@ -1,0 +1,294 @@
+.cosmology {
+  color: var(--ink);
+  width: 100%;
+}
+.cosmology .cz-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.cosmology .cz-chart,
+.cosmology .cz-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.cosmology .cz-chart {
+  overflow: hidden;
+  background: linear-gradient(160deg, #151f28 0%, #0e161d 65%);
+}
+.cosmology .cz-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 22px 0;
+}
+.cosmology .cz-kicker {
+  font: 10px var(--mono);
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.cosmology h2 {
+  margin: 6px 0 0;
+  font: normal clamp(27px, 3vw, 40px) / 1.12 var(--serif);
+  letter-spacing: -1.2px;
+}
+.cosmology h3 {
+  font: 550 16px var(--sans);
+  margin: 0 0 13px;
+}
+.cosmology .cz-caption {
+  font: 12px/1.5 var(--sans);
+  color: var(--muted);
+  margin: 10px 22px 3px;
+}
+.cosmology .cz-toggle {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: #0c1319;
+  border-radius: 7px;
+  padding: 3px;
+}
+.cosmology .cz-toggle button,
+.cosmology .cz-presets button,
+.cosmology .cz-play {
+  font: 12px var(--sans);
+  padding: 8px 10px;
+  color: var(--muted);
+  border-radius: 5px;
+  min-height: 33px;
+}
+.cosmology .cz-toggle button[aria-pressed='true'] {
+  background: #283039;
+  color: var(--ink);
+}
+.cosmology .cz-canvas {
+  display: block;
+  width: calc(100% - 24px);
+  height: clamp(180px, 28vh, 275px);
+  margin: 9px 12px 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.cosmology .cz-epoch-readout {
+  margin: 15px 22px 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+.cosmology .cz-epoch-readout > div {
+  min-width: 0;
+  border-left: 1px solid #34434a;
+  padding-left: 10px;
+}
+.cosmology .cz-epoch-readout span,
+.cosmology .cz-model-readings dt,
+.cosmology .cz-select-label {
+  color: var(--muted);
+  font: 12px var(--sans);
+}
+.cosmology .cz-epoch-readout strong {
+  display: block;
+  margin-top: 4px;
+  font: normal clamp(18px, 2.5vw, 28px) / 1.2 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.cosmology .cz-redshift {
+  border-top: 1px solid var(--line);
+  padding: 15px 22px;
+  background: #10181f;
+}
+.cosmology .cz-redshift-head,
+.cosmology .cz-play-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cosmology .cz-redshift-head {
+  font-size: 14px;
+  font-weight: 520;
+}
+.cosmology .cz-redshift-head span {
+  color: var(--sub);
+  font: 12px var(--mono);
+}
+.cosmology input[type='number'],
+.cosmology select {
+  border: 1px solid #36434c;
+  background: #0d141a;
+  border-radius: 5px;
+  padding: 8px;
+  color: var(--ink);
+  font: 12px var(--mono);
+  max-width: 100%;
+}
+.cosmology .cz-redshift-head input {
+  width: 90px;
+  margin-left: 4px;
+}
+.cosmology input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  height: 27px;
+  accent-color: var(--amber);
+  touch-action: pan-y;
+}
+.cosmology .cz-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.cosmology .cz-presets button {
+  font-size: 11px;
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+}
+.cosmology .cz-presets button[aria-pressed='true'] {
+  background: #292721;
+  color: var(--amber);
+  border-color: #69563d;
+}
+.cosmology .cz-play {
+  border: 1px solid #665138;
+  color: var(--amber);
+  background: #28241e;
+  min-width: 60px;
+}
+.cosmology .cz-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.cosmology .cz-panel {
+  padding: 19px;
+}
+.cosmology .cz-select-label {
+  display: grid;
+  gap: 6px;
+}
+.cosmology select {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 14px;
+}
+.cosmology .cz-model-readings {
+  margin: 9px 0;
+  font: 12px var(--mono);
+}
+.cosmology .cz-model-readings > div,
+.cosmology .cz-distances > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.cosmology .cz-model-readings dd {
+  margin: 0;
+  text-align: right;
+}
+.cosmology details {
+  padding-top: 3px;
+}
+.cosmology summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--amber);
+  min-height: 32px;
+  line-height: 32px;
+}
+.cosmology .cz-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 5px 0 12px;
+}
+.cosmology .cz-fields label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+.cosmology .cz-fields small,
+.cosmology .cz-curvature {
+  font: 10px/1.4 var(--mono);
+  color: var(--sub);
+}
+.cosmology .cz-distances > div:first-child {
+  padding-top: 0;
+}
+.cosmology .cz-distances > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.cosmology .cz-distances b {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+}
+.cosmology .cz-distances small {
+  display: block;
+  color: var(--sub);
+  font-size: 11px;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.cosmology .cz-distances output {
+  color: var(--mint);
+  font: 12px var(--mono);
+  text-align: right;
+  flex-shrink: 0;
+}
+.cosmology .cz-error:not(:empty) {
+  margin: 9px 0 0;
+  color: #e2aa8c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .cosmology .cz-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cosmology .cz-chart-header {
+    padding: 17px 14px 0;
+  }
+  .cosmology .cz-caption {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .cosmology .cz-epoch-readout {
+    margin: 12px 14px 16px;
+  }
+  .cosmology .cz-epoch-readout span {
+    font-size: 10px;
+  }
+  .cosmology .cz-epoch-readout > div {
+    padding-left: 6px;
+  }
+  .cosmology .cz-redshift,
+  .cosmology .cz-panel {
+    padding: 14px;
+  }
+  .cosmology .cz-canvas {
+    width: calc(100% - 10px);
+    margin: 8px 5px 0;
+    height: 188px;
+  }
+}
+@media (min-width: 480px) and (max-width: 760px) {
+  .cosmology .cz-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}

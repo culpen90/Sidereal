@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'dev.sidereal.observatory'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.sidereal.observatory'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes.debug.applicationIdSuffix = '.debug'
+    if (System.getenv('SIDEREAL_KEYSTORE')) {
+        signingConfigs {
+            distribution {
+                storeFile file(System.getenv('SIDEREAL_KEYSTORE'))
+                storePassword System.getenv('SIDEREAL_STORE_PASSWORD')
+                keyAlias 'sidereal'
+                keyPassword System.getenv('SIDEREAL_STORE_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.distribution
+    }
+}
