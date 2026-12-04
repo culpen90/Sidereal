@@ -1,0 +1,17 @@
+<resources>
+    <string name="apk_picker_unavailable">Android could not open the file picker.</string>
+    <string name="apk_deletion_interrupted">Cleanup was interrupted. Check your downloads to see which files remain.</string>
+    <string name="apk_reading">Checking selected APKs…</string>
+    <string name="apk_confirm_title">Delete these APK files?</string>
+    <string name="apk_delete">Delete</string>
+    <string name="apk_deleting">Deleting selected APKs…</string>
+    <string name="apk_none_deletable">The file provider did not offer any selected APKs for deletion.</string>
+    <plurals name="apk_skipped">
+        <item quantity="one">Skipped %1$d selected file.</item>
+        <item quantity="other">Skipped %1$d selected files.</item>
+    </plurals>
+    <plurals name="apk_deleted">
+        <item quantity="one">Deleted %1$d APK file.</item>
+        <item quantity="other">Deleted %1$d APK files.</item>
+    </plurals>
+</resources>

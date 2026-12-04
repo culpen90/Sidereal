@@ -22,5 +22,13 @@
             android:minHeight="48dp" android:paddingLeft="24dp" android:paddingRight="24dp"
             android:textAllCaps="false" android:textSize="16sp"
             android:textColor="#171510" android:backgroundTint="#E5BD87" />
+        <Button android:id="@+id/secondary" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textColor="#E5BD87" android:textAllCaps="false"
+            android:visibility="gone" />
+        <Button android:id="@+id/cleanup" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:minHeight="48dp" android:textColor="#CCD2D8"
+            android:textAllCaps="false" android:text="@string/delete_downloads" />
     </LinearLayout>
 </ScrollView>
