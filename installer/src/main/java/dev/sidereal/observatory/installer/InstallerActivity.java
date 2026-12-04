@@ -44,6 +44,7 @@ public final class InstallerActivity extends Activity {
     private boolean autoRequestSource = true;
     private boolean inSystemInstaller;
     private Edition prepared;
+    private File stagedApk;
     private int message;
 
     @Override protected void onCreate(Bundle state) {
@@ -56,6 +57,8 @@ public final class InstallerActivity extends Activity {
             autoInstall = state.getBoolean("autoInstall");
             autoRequestSource = state.getBoolean("autoRequestSource");
             inSystemInstaller = state.getBoolean("inSystemInstaller");
+            String stagedName = state.getString("stagedName");
+            if (stagedName != null) stagedApk = new File(stagingDirectory(this), stagedName);
             message = state.getInt("message");
         }
     }
@@ -65,7 +68,13 @@ public final class InstallerActivity extends Activity {
         state.putBoolean("autoInstall", autoInstall || preparing || prepared != null);
         state.putBoolean("autoRequestSource", autoRequestSource);
         state.putBoolean("inSystemInstaller", inSystemInstaller);
+        if (inSystemInstaller && stagedApk != null) state.putString("stagedName", stagedApk.getName());
         state.putInt("message", message);
+    }
+
+    @Override protected void onDestroy() {
+        if (!inSystemInstaller) discardStagedApk();
+        super.onDestroy();
     }
 
     @Override protected void onResume() {
@@ -199,36 +208,48 @@ public final class InstallerActivity extends Activity {
         return edition == Edition.STANDARD ? "standard.apk" : "standalone.apk";
     }
 
-    private static File cachedApk(Context context, Edition edition) {
-        return new File(new File(context.getCacheDir(), "editions"), filename(edition));
+    private static File stagingDirectory(Context context) {
+        return new File(context.getCacheDir(), "editions");
+    }
+
+    private void discardStagedApk() {
+        if (stagedApk != null) stagedApk.delete();
+        stagedApk = null;
+        prepared = null;
     }
 
     private void prepare() {
         if (preparing || inSystemInstaller) return;
         Edition edition = selected;
+        discardStagedApk();
         preparing = true;
         autoInstall = false;
         message = 0;
         refresh();
         Context context = getApplicationContext();
         IO.execute(() -> {
-            int error = 0;
-            File target = cachedApk(context, edition);
+            File target = null;
             try {
-                Files.createDirectories(target.getParentFile().toPath());
+                File directory = stagingDirectory(context);
+                Files.createDirectories(directory.toPath());
+                target = File.createTempFile("sidereal-", ".apk", directory);
                 try (InputStream source = context.getAssets().open(filename(edition))) {
                     Files.copy(source, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException failure) {
-                target.delete();
-                error = R.string.no_space;
+                if (target != null) target.delete();
+                target = null;
             }
-            int result = error;
+            File result = target;
             runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed()) {
+                    if (result != null) result.delete();
+                    return;
+                }
                 preparing = false;
-                message = result;
-                if (result == 0) prepared = edition;
+                stagedApk = result;
+                if (result != null) prepared = edition;
+                else message = R.string.no_space;
                 if (resumed) refresh();
             });
         });
@@ -238,7 +259,7 @@ public final class InstallerActivity extends Activity {
     // this activity, including across process recreation while Android shows the prompt.
     @SuppressWarnings("deprecation")
     private void launchInstaller() {
-        Uri apk = FileProvider.getUriForFile(this, getPackageName() + ".apks", cachedApk(this, selected));
+        Uri apk = FileProvider.getUriForFile(this, getPackageName() + ".apks", stagedApk);
         Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE, apk)
                 .putExtra(Intent.EXTRA_RETURN_RESULT, true)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -250,6 +271,7 @@ public final class InstallerActivity extends Activity {
         try {
             startActivityForResult(install, INSTALL);
         } catch (ActivityNotFoundException | SecurityException unavailable) {
+            discardStagedApk();
             message = R.string.unavailable_installer;
             inSystemInstaller = false;
             refresh();
@@ -262,9 +284,7 @@ public final class InstallerActivity extends Activity {
             inSystemInstaller = false;
             autoInstall = false;
             message = result == RESULT_OK ? 0 : R.string.incomplete;
-            for (Edition edition : new Edition[]{Edition.STANDARD, Edition.STANDALONE}) {
-                cachedApk(this, edition).delete();
-            }
+            discardStagedApk();
         }
         // onResume rechecks both the source permission and installed package version.
     }
