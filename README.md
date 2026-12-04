@@ -14,6 +14,12 @@ On Android 8 or newer, download [Sidereal-Installer.apk](https://github.com/culp
 
 On a fresh install, the installer checks the active WebView version and tests whether it can render a Saturn scene with the simulator’s own code. Phones that pass with WebView 90 or newer get the standard edition. ARM64 phones with an older, missing or failing WebView get **Sidereal Standalone**, which includes GeckoView. The installer keeps a compatible edition you already use, so you can keep its saves. If neither edition can run, enable or update your phone’s WebView and try again.
 
+### Updates and APK cleanup
+
+With Sidereal Installer 1.0.2 or newer, open the installer to check for simulator updates. It can apply a newer bundled edition offline. When the installed edition is current with the bundle, the installer checks the latest stable GitHub release and shows the download size. Tap **Update** and confirm in Android’s install prompt. Updates install over the same edition and preserve its local saves. **Check for updates** retries a check, and **Open** launches the simulator even when the phone is offline.
+
+The installer removes its temporary APKs after installation or cancellation and clears abandoned copies on later launches. To remove APKs you downloaded yourself, tap **Delete downloaded APKs…**, select the files in Android’s picker and confirm their names. Deleting a downloaded APK leaves the installed app and its saves in place.
+
 ## Fly and experiment
 
 | Station | What you can do |
@@ -47,6 +53,8 @@ npm test
 ```
 
 The installer build packages both simulator APKs automatically. To try the debug build, run `adb install -r installer/build/outputs/apk/debug/installer-debug.apk` and open Sidereal Installer. For a signed release, set `SIDEREAL_KEYSTORE` and `SIDEREAL_STORE_PASSWORD` for the `sidereal` key alias and run `./gradlew :installer:assembleRelease`. The signed installer is written to `installer/build/outputs/apk/release/installer-release.apk`.
+
+The debug installer uses its bundled editions. For production updates, use a stable numeric release tag such as `v1.2.0`, set the installer version name to match, and increase the Android version code of each updated package. Publish the signed `Sidereal-Installer.apk` as before. To give users a smaller download, the release can also include `Sidereal-<version>.apk` or `Sidereal-Standalone-ARM64-<version>.apk`. The updater prefers the matching individual APK and verifies the download digest, package identity and signing certificates before opening Android’s installer.
 
 The standalone renderer is Mozilla GeckoView 161.0.20261130185826. Mozilla publishes its license notices in the bundled engine and provides the [Java source archive for this GeckoView build](https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/161.0.20261130185826/geckoview-arm64-v8a-161.0.20261130185826-sources.jar).
 
