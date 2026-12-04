@@ -1,4 +1,4 @@
-import { artVersion, hasGpu, rasterize, styleFor } from './planet-art.js';
+import { artVersion, hasGpu, paintThumbnail, rasterize, styleFor } from './planet-art.js';
 export { paintThumbnail } from './planet-art.js';
 
 const TAU = Math.PI * 2;
@@ -71,24 +71,59 @@ function backdrop(w, h, dpr, visible) {
   return layer;
 }
 
-function mapProjector(sim, scene, w, h) {
-  // The nonlinear radius separates the rocky planets from one another at system scale.
-  // All positions and osculating paths pass through precisely the same projection.
-  const bodies = sim.bodies;
-  const barycentric = sim.scenarioId === 'binary' || sim.scenarioId === 'eight';
-  const primary = bodies.reduce((a, b) => (a.mass > b.mass ? a : b));
+function neighborhood(sim, id) {
+  const target = sim.getBody(id);
+  if (!target) return null;
+  const children = sim.bodies.filter((body) => body.parentId === id);
+  const parent = sim.getBody(target.parentId);
+  const primary = children.length || !parent ? target : parent;
+  const bodies = children.length ? [target, ...children] : parent ? [parent, target] : sim.bodies;
+  // Independent bodies have no orbital hierarchy. Keep their full system in view.
+  if (!children.length && !parent && bodies.length > 1) return null;
+  let range = 1e-12;
+  let nearest = Infinity;
+  const tracks = new Map();
+  let referenceOrbit = null;
+  for (const body of bodies) {
+    if (body === primary) continue;
+    const orbit = sim.orbit(body.id);
+    if (!referenceOrbit && orbit) referenceOrbit = orbit;
+    const distance = separation(body.position, primary.position);
+    if (distance > 0) {
+      const inner = Math.max(orbit?.periapsis ?? distance, distance / 64);
+      nearest = Math.min(nearest, distance, inner);
+    }
+    // Fit ordinary ellipses in full. Very eccentric and open encounters stay legible.
+    const outer = Math.min(orbit?.apoapsis ?? distance, 64 * distance);
+    range = Math.max(range, distance, outer);
+    tracks.set(body.id, { points: [], time: null, period: orbit?.period });
+  }
+  const span = range / nearest;
+  const compression = span > 3 ? clamp(span ** 1.5, 8, 1e12) : 0;
+  // A tilted or polar orbit should open at a readable angle instead of edge-on.
+  const normalElevation = ((90 - (referenceOrbit?.inclination ?? 0)) * Math.PI) / 180;
+  const azimuth =
+    ((referenceOrbit?.ascendingNode ?? 0) * Math.PI) / 180 + (normalElevation < 0 ? Math.PI : 0);
+  const elevation = Math.abs(normalElevation) - 0.6;
+  return { bodies, primary, range, compression, tracks, azimuth, elevation };
+}
+
+function separation(a, b) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+function relativeTo(p, origin) {
+  return [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+}
+
+function mapProjector(sim, scene, w, h, local) {
+  const bodies = local?.bodies ?? sim.bodies;
+  const barycentric = !local && (sim.scenarioId === 'binary' || sim.scenarioId === 'eight');
+  const primary = local?.primary ?? bodies.reduce((a, b) => (a.mass > b.mass ? a : b));
   const origin = barycentric ? [0, 0, 0] : primary.position;
   const maxRange = bodies.reduce(
-    (range, body) =>
-      Math.max(
-        range,
-        Math.hypot(
-          body.position[0] - origin[0],
-          body.position[1] - origin[1],
-          body.position[2] - origin[2],
-        ),
-      ),
-    1e-8,
+    (range, body) => Math.max(range, separation(body.position, origin)),
+    local?.range ?? 1e-8,
   );
   const angle = scene.mapAz,
     ca = Math.cos(angle),
@@ -96,25 +131,26 @@ function mapProjector(sim, scene, w, h) {
   const inclination = scene.mapEl,
     ce = Math.cos(inclination),
     se = Math.sin(inclination);
-  const fit = Math.min(w * 0.41, (h * 0.425) / Math.max(0.63, se)) * scene.mapZoom;
+  const heightFit = local ? h * 0.42 : (h * 0.425) / Math.max(0.63, se);
+  const fit = Math.min(w * 0.41, heightFit) * scene.mapZoom;
   const centerX = w * 0.5 + scene.mapPanX,
     centerY = h * 0.53 + scene.mapPanY;
-  const compressed = sim.scenarioId === 'solar';
-  function project(position) {
-    const x = position[0] - origin[0],
-      y = position[1] - origin[1],
-      z = position[2] - origin[2];
+  const compression = local ? local.compression : sim.scenarioId === 'solar' ? 40 : 0;
+  function projectOffset(x, y, z) {
     const radius = Math.hypot(x, y, z);
     let scale = fit / maxRange;
-    if (compressed && radius > 0)
-      scale = (fit * Math.asinh((40 * radius) / maxRange)) / (radius * Math.asinh(40));
+    if (compression && radius > 0)
+      scale = (fit * Math.asinh((compression * radius) / maxRange)) / (radius * Math.asinh(compression));
     return {
       x: centerX + scale * (ca * x + sa * y),
       y: centerY - scale * ((-sa * x + ca * y) * se + z * ce),
       depth: (sa * x - ca * y) * ce + z * se,
     };
   }
-  return { project, maxRange, origin, ce, se };
+  function project(position) {
+    return projectOffset(position[0] - origin[0], position[1] - origin[1], position[2] - origin[2]);
+  }
+  return { project, projectLocal: (p) => projectOffset(p[0], p[1], p[2]), maxRange, origin, fit };
 }
 function linePath(ctx, points, project) {
   if (points.length < 2) return;
@@ -151,17 +187,36 @@ function orbitGrid(ctx, projector) {
   }
 }
 
-function mapBody(ctx, item, selected) {
+function mapBody(ctx, item, selected, portrait = null) {
   const { body, x, y, r } = item;
-  if (body.type === 'star' || selected) {
+  if (body.type === 'star' || selected || portrait) {
     const glow = ctx.createRadialGradient(x, y, 0, x, y, r * (body.type === 'star' ? 3.0 : 2.2));
-    glow.addColorStop(0, body.color + '70');
+    glow.addColorStop(0, body.color + (portrait && body.type !== 'star' ? '32' : '70'));
     glow.addColorStop(1, body.color + '00');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(x, y, r * 3, 0, TAU);
     ctx.fill();
   }
+  if (portrait) {
+    // Body portraits include a transparent margin around the limb.
+    const size = r / 0.445;
+    ctx.drawImage(portrait, x - size / 2, y - size / 2, size, size);
+  } else {
+    simpleDisc(ctx, item);
+  }
+  if (selected) {
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = '#e5b77d';
+    for (const a of [0.12, 1.69, 3.26, 4.83]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r + 6, a, a + 1.05);
+      ctx.stroke();
+    }
+  }
+}
+
+function simpleDisc(ctx, { body, x, y, r }) {
   const disc = ctx.createRadialGradient(
     x - r * 0.34,
     y - r * 0.4,
@@ -184,19 +239,18 @@ function mapBody(ctx, item, selected) {
     ctx.strokeStyle = '#b9ab8d';
     ctx.stroke();
   }
-  if (selected) {
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = '#e5b77d';
-    for (const a of [0.12, 1.69, 3.26, 4.83]) {
-      ctx.beginPath();
-      ctx.arc(x, y, r + 6, a, a + 1.05);
-      ctx.stroke();
-    }
-  }
 }
 
-function labels(ctx, nodes, selected, w, h) {
-  ctx.font = '500 10px monospace';
+function mapRadius(body, local, fit) {
+  if (local) {
+    return body === local.primary ? clamp(fit * 0.23, 10, 54) : clamp(fit * 0.075, 6, 16);
+  }
+  if (body.type === 'star') return 8;
+  return clamp(2.8 + Math.log10(Math.max(1, body.radiusKm) / 1800) * 2.2, 2.3, 6.8);
+}
+
+function labels(ctx, nodes, selected, w, h, local) {
+  ctx.font = local ? '600 13px sans-serif' : '500 10px monospace';
   ctx.textBaseline = 'middle';
   const used = [];
   const ranked = [...nodes].sort(
@@ -256,6 +310,7 @@ export class PlanetScene {
     this.sizeKey = '';
     this.spriteKey = '';
     this.arcCache = new Map();
+    this.mapPortraits = new WeakMap();
     this.lastMapTime = -Infinity;
     this.lastDraw = -Infinity;
     this.dirty = true;
@@ -299,8 +354,8 @@ export class PlanetScene {
     this.lat = 0;
     this.tiltRoll = 0;
     this.focusZoom = 1;
-    this.mapAz = -0.58;
-    this.mapEl = 0.64;
+    this.mapAz = this.local?.azimuth ?? -0.58;
+    this.mapEl = this.local?.elevation ?? 0.64;
     this.mapZoom = 1;
     this.mapPanX = 0;
     this.mapPanY = 0;
@@ -386,6 +441,7 @@ export class PlanetScene {
       labels: showLabels = true,
       grid = false,
       trails = false,
+      neighborhoodId = null,
     } = {},
   ) {
     const canvas = this.canvas,
@@ -403,6 +459,16 @@ export class PlanetScene {
       this.dirty = true;
     }
     const sceneChanged = this.lastSim !== sim;
+    const localId = mode === 'system' ? neighborhoodId : null;
+    const lastEvent = sim.events[sim.events.length - 1];
+    if (localId !== this.localId || (localId && (sceneChanged || lastEvent !== this.localEvent))) {
+      const previous = this.local;
+      this.local = localId ? neighborhood(sim, localId) : null;
+      if (previous || this.local) this.resetCamera();
+      this.localId = localId;
+      this.localEvent = lastEvent;
+      this.lastMapTime = -Infinity;
+    }
     if (sceneChanged) {
       this.arcCache.clear();
       this.lastMapTime = -Infinity;
@@ -423,6 +489,7 @@ export class PlanetScene {
       showLabels,
       grid,
       trails,
+      localId,
       artVersion,
     ].join(',');
     const changed = key !== this.drawKey || sceneChanged;
@@ -492,8 +559,30 @@ export class PlanetScene {
     }
     ctx.drawImage(this.sprite, (w - width) * 0.5, (h - height) * 0.5, width, height);
   }
+  mapPortrait(body) {
+    let entry = this.mapPortraits.get(body);
+    if (!entry || entry.type !== body.type || entry.color !== body.color) {
+      entry = {
+        canvas: document.createElement('canvas'),
+        type: body.type,
+        color: body.color,
+        ready: false,
+      };
+      this.mapPortraits.set(body, entry);
+      paintThumbnail(entry.canvas, body, {
+        pixelSize: 112,
+        onPaint: () => {
+          entry.ready = true;
+          this.dirty = true;
+        },
+      });
+    }
+    return entry.ready ? entry.canvas : null;
+  }
   drawSystem(ctx, sim, selected, w, h, now, { orbits, showLabels, grid, trails }) {
-    const camera = mapProjector(sim, this, w, h);
+    const local = this.local;
+    const bodies = local?.bodies ?? sim.bodies;
+    const camera = mapProjector(sim, this, w, h, local);
     if (grid) orbitGrid(ctx, camera);
     if (orbits) {
       if (
@@ -502,35 +591,56 @@ export class PlanetScene {
         this.mapCount !== sim.bodies.length
       ) {
         this.arcCache.clear();
-        for (const b of sim.bodies) this.arcCache.set(b.id, sim.orbitPath(b.id, 96));
+        for (const b of bodies) {
+          const path = b === local?.primary ? [] : sim.orbitPath(b.id, 96);
+          const points = local ? path.map((p) => relativeTo(p, local.primary.position)) : path;
+          this.arcCache.set(b.id, points);
+        }
         this.lastMapTime = now;
         this.mapCount = sim.bodies.length;
       }
-      for (const body of sim.bodies) {
+      for (const body of bodies) {
         const active = body.id === selected;
-        ctx.lineWidth = active ? 1.12 : 0.75;
-        ctx.strokeStyle = active ? '#c59e69' : 'rgba(133,160,172,.36)';
-        linePath(ctx, this.arcCache.get(body.id) || [], camera.project);
+        ctx.lineWidth = local ? 1.35 : active ? 1.12 : 0.75;
+        ctx.strokeStyle = local ? body.color + '77' : active ? '#c59e69' : 'rgba(133,160,172,.36)';
+        linePath(ctx, this.arcCache.get(body.id) || [], local ? camera.projectLocal : camera.project);
       }
     }
-    if (trails || (orbits && sim.scenarioId === 'eight')) {
+    if (local && trails) {
+      // Stored simulation trails are inertial. Sample the orbit relative to its moving parent.
+      for (const b of bodies) {
+        if (b === local.primary) continue;
+        const track = local.tracks.get(b.id);
+        const elapsed = sim.time - track.time;
+        if (track.time === null || (elapsed > 0 && elapsed >= (track.period ?? 0) / 180)) {
+          // A jump across a sizable part of an orbit cannot be drawn as a straight trail.
+          if (track.period && elapsed > track.period / 8) track.points.length = 0;
+          track.points.push(relativeTo(b.position, local.primary.position));
+          if (track.points.length > 180) track.points.shift();
+          track.time = sim.time;
+        }
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = b.color;
+        linePath(ctx, track.points, camera.projectLocal);
+      }
+    } else if (!local && (trails || (orbits && sim.scenarioId === 'eight'))) {
       ctx.lineWidth = 1.25;
-      for (const b of sim.bodies) {
+      for (const b of bodies) {
         ctx.strokeStyle = b.color + 'aa';
         linePath(ctx, b.trail, camera.project);
       }
     }
-    this.nodes = sim.bodies
+    this.nodes = bodies
       .map((body) => ({
         body,
         ...camera.project(body.position),
-        r:
-          body.type === 'star'
-            ? 8
-            : clamp(2.8 + Math.log10(Math.max(1, body.radiusKm) / 1800) * 2.2, 2.3, 6.8),
+        r: mapRadius(body, local, camera.fit),
       }))
       .sort((a, b) => a.depth - b.depth);
-    for (const item of this.nodes) mapBody(ctx, item, item.body.id === selected);
-    if (showLabels) labels(ctx, this.nodes, selected, w, h);
+    for (const item of this.nodes) {
+      const portrait = local ? this.mapPortrait(item.body) : null;
+      mapBody(ctx, item, item.body.id === selected, portrait);
+    }
+    if (showLabels) labels(ctx, this.nodes, selected, w, h, local);
   }
 }

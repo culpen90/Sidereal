@@ -1,6 +1,6 @@
 # Sidereal
 
-Sidereal is an offline Android space simulator. Start in orbit around Saturn, then use the five stations to explore space from a lunar landing to the expansion of the Universe.
+Sidereal is an offline Android space sandbox. Start at Saturn, give it a moon, and watch that moon orbit. Every world you add becomes part of the running gravitational simulation.
 
 <p><img src="docs/observatory.png" alt="Saturn in the observatory on Android" width="220"> <img src="docs/galaxy-encounter.png" alt="Two simulated galaxies approaching one another on Android" width="220"></p>
 
@@ -22,11 +22,15 @@ The installer removes its temporary APKs after installation or cancellation and 
 
 ## Fly and experiment
 
+Use the arrows or **Choose a world** to pick a body. Give a planet a moon, give a star a planet, toss a comet, or change a world's gravity. **Nearby** frames local orbits and **Map** shows the whole system. You can pause while you build, change the speed, and use **Undo** to rewind your latest sandbox edit. **Change system** opens the presets and a generator for new planetary systems.
+
+**Advanced tools** opens five stations on the same saved system. **Back to sandbox** returns to the simple controls.
+
 | Station | What you can do |
 | --- | --- |
 | **Observe** | Drag or pinch the selected planet, switch to the system map, inspect orbital elements, compare bodies, or open **Observe signal** for simulated transit photometry and radial velocity. Pause to advance by a single hour. |
 | **Systems** | Open one of six gravitational experiments or generate a repeatable planetary system. Add satellites on inclined or eccentric orbits, change mass or radius, and edit position and velocity vectors. The monitor reports conservation drift. |
-| **Flight deck** | Plan burns, change planes, deploy a relay, rendezvous with a station or land on an airless world. Start with **Load guidance** to see a suggested maneuver. The **Transfer planner** searches departure windows between planets, compares arrival and departure excess speeds, and replays the coast. |
+| **Flight deck** | Start in **Free flight** and use **Speed up** or **Slow down** to change your orbit and spend propellant. You can also plan precise burns or choose a relay, rendezvous, survey or landing setup. The **Transfer planner** searches departure windows between planets, compares arrival and departure excess speeds, and replays the coast. |
 | **Universe** | Adjust a galaxy encounter, trace a light ray near a black hole, evolve a star cluster on a Hertzsprung–Russell diagram, or change cosmological parameters and follow a photon through cosmic history. |
 | **Logbook** | Save named system snapshots, restore experiments, transfer a planetary system as JSON and review system events and flight maneuvers. Both Android editions use the system document picker. |
 

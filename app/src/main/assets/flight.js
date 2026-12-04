@@ -82,12 +82,12 @@ export function mountFlight(host, options = {}) {
     `<button type="button" data-f="${name}" title="${label}" aria-label="${label}">${icon(shape)}</button>`;
   host.innerHTML = `
     <div class="fd">
-      <header class="fd-heading"><div><div class="fd-kicker"><i></i>MISSION CONTROL</div><h1>Flight deck</h1></div>
+      <header class="fd-heading"><h1>Flight deck</h1>
         <label class="fd-body-control"><span>Primary body</span><select data-f="body"></select></label></header>
       <div class="fd-columns"><div class="fd-main">
         <section class="fd-map-card">
           <header class="fd-map-header"><div><div class="fd-kicker fd-amber" data-f="plotTitle">ORBITAL TRACK</div>
-            <h2 data-f="orbitName"></h2></div><div class="fd-clock"><span>MISSION TIME</span><b data-f="clock"></b></div></header>
+            <h2 data-f="orbitName"></h2></div><div class="fd-clock"><span>FLIGHT TIME</span><b data-f="clock"></b></div></header>
           <canvas class="fd-map" data-f="chart" aria-label="Orbital flight map. Drag to rotate the view"></canvas>
           <div class="fd-map-foot" data-f="mapFoot"><div class="fd-legend"><span class="fd-active">Orbit</span><span class="fd-plan">Planned</span><span class="fd-target" data-f="targetLegend">Target</span></div>
             <div class="fd-map-tools">${tool('zoomOut', 'Zoom out', 'minus')}${tool('recenter', 'Reset camera', 'focus')}${tool('zoomIn', 'Zoom in', 'plus')}</div></div>
@@ -99,10 +99,12 @@ export function mountFlight(host, options = {}) {
           <span data-f="status" class="fd-status"></span></div>
         <section class="fd-mission fd-panel">
           <div class="fd-panel-header"><h3>${icon('flight')}Flight plan</h3>
-            <select data-f="mission" aria-label="Mission"></select></div>
+            <select data-f="mission" aria-label="Flight mode"></select></div>
           <p class="fd-objective" data-f="objective"></p><p class="fd-sub" data-f="instruction"></p>
-          <div class="fd-mission-buttons"><button type="button" data-f="guide">${icon('focus')}Load guidance</button>
-            <button type="button" data-f="restart">${icon('rewind')}Restart mission</button>
+          <div class="fd-mission-buttons"><button type="button" data-f="speedUp">${icon('plus')}Speed up</button>
+            <button type="button" data-f="slowDown">${icon('minus')}Slow down</button>
+            <button type="button" data-f="guide">${icon('focus')}Load guidance</button>
+            <button type="button" data-f="restart">${icon('rewind')}Restart flight</button>
             <button type="button" data-f="keep" hidden>Keep flying</button></div>
         </section>
       </div><div class="fd-side">
@@ -141,13 +143,17 @@ export function mountFlight(host, options = {}) {
   );
   Object.values(bodies).forEach((b) => refs.body.add(new Option(b.name, b.id)));
   optionList(refs.dir, DIRECTIONS);
-  optionList(refs.node, NODES);
   const chart = flightChart(refs.chart);
   function save() {
     if (!state) return;
     write(
       body.id + '/' + state.mission,
-      JSON.stringify({ bodyRadius: body.radius, mu: body.mu, state }),
+      JSON.stringify({
+        bodyRadius: body.radius,
+        mu: body.mu,
+        state,
+        ...(state.mission === 'free' ? { warp, paused } : {}),
+      }),
     );
     write(body.id + '/mission', state.mission);
   }
@@ -156,33 +162,46 @@ export function mountFlight(host, options = {}) {
     window.dispatchEvent(new CustomEvent('sidereal-flight-event', { detail: event }));
   }
   function load(mission, reset = false) {
-    const slot = mission || read(body.id + '/mission') || 'relay';
+    const slot = mission || read(body.id + '/mission') || 'free';
     const available = { ...MISSIONS };
     if (!LANDABLE.includes(body.id)) delete available.landing;
     refs.mission.replaceChildren();
     optionList(refs.mission, available);
-    const selected = Object.prototype.hasOwnProperty.call(available, slot) ? slot : 'relay';
+    const selected = Object.prototype.hasOwnProperty.call(available, slot) ? slot : 'free';
     let stored = null;
     if (!reset)
       try {
         stored = JSON.parse(read(body.id + '/' + selected));
       } catch (_) {}
     // A modified primary can invalidate an older orbital state.
-    state =
+    const resume =
       stored &&
       Math.abs(stored.bodyRadius / body.radius - 1) < 1e-6 &&
       Math.abs(stored.mu / body.mu - 1) < 1e-6 &&
-      validFlight(stored.state, body)
-        ? stored.state
-        : startFlight(body, selected);
+      stored.state?.mission === selected &&
+      validFlight(stored.state, body);
+    state = resume ? stored.state : startFlight(body, selected);
     refs.body.value = body.id;
     refs.mission.value = selected;
     refs.dir.value = 'prograde';
+    refs.node.replaceChildren();
+    optionList(refs.node, NODES);
+    if (selected === 'free') refs.node.querySelector('[value="transfer"]').remove();
     refs.node.value = 'now';
     refs.amount.value = '100';
     warp = 1;
-    refs.warp.value = '1';
-    paused = false;
+    if (selected === 'free') {
+      const choices = Array.from(refs.warp.options, (option) => Number(option.value));
+      const period = 2 * Math.PI * Math.sqrt(state.startRadius ** 3 / body.mu);
+      const target = period / 30;
+      warp = resume && choices.includes(stored.warp)
+        ? stored.warp
+        : choices.reduce((a, b) =>
+            Math.abs(Math.log(b / target)) < Math.abs(Math.log(a / target)) ? b : a,
+          );
+    }
+    refs.warp.value = String(warp);
+    paused = !!(resume && selected === 'free' && stored.paused);
     resetArmed = false;
     notice = '';
     prev = 0;
@@ -206,7 +225,7 @@ export function mountFlight(host, options = {}) {
   }
   function updateMission(progress) {
     let objective, instruction;
-    const target = altitude(state.targetRadius, body);
+    const free = state.mission === 'free';
     if (state.status === 'landed') {
       objective = 'Soft touchdown';
       instruction =
@@ -220,7 +239,10 @@ export function mountFlight(host, options = {}) {
       instruction =
         'Telemetry ended at ' +
         duration(state.time) +
-        '. Restart the mission to launch a fresh vehicle.';
+        '. Restart the flight to launch a fresh vehicle.';
+    } else if (free) {
+      objective = '';
+      instruction = notice || 'Speed up to raise the far side of your orbit, or slow down to bring it closer.';
     } else if (state.complete) {
       objective = {
         relay: 'Relay orbit established',
@@ -242,7 +264,7 @@ export function mountFlight(host, options = {}) {
       instruction =
         'Burn normal at the ascending node to tilt the orbital plane. Keep periapsis above the surface.';
     } else if (state.mission === 'station') {
-      objective = 'Meet the station at ' + target;
+      objective = 'Meet the station at ' + altitude(state.targetRadius, body);
       instruction =
         'Range ' +
         whole(progress.distance) +
@@ -250,13 +272,19 @@ export function mountFlight(host, options = {}) {
         whole(progress.relativeSpeed) +
         ' m/s. Match the station’s circular orbit at its transfer window.';
     } else {
-      objective = 'Deploy a relay at ' + target;
+      objective = 'Deploy a relay at ' + altitude(state.targetRadius, body);
       instruction = progress.nearTarget
         ? 'Coast to apoapsis and burn prograde to circularize the orbit.'
         : 'Raise apoapsis to the target ring with a prograde burn, then circularize at the top of the orbit.';
     }
     refs.objective.textContent = objective;
-    refs.instruction.textContent = instruction;
+    refs.objective.hidden = !objective;
+    refs.instruction.setAttribute('aria-live', free ? 'polite' : 'off');
+    if (refs.instruction.textContent !== instruction) refs.instruction.textContent = instruction;
+    refs.speedUp.hidden = refs.slowDown.hidden = !free;
+    refs.speedUp.disabled = refs.slowDown.disabled =
+      !free || state.status !== 'flying' || !!state.pending || remainingDV(state) < 1e-8;
+    refs.guide.hidden = free;
     const landing = state.mission === 'landing';
     const guideText = landing
       ? state.lander.mode === 'auto'
@@ -269,7 +297,7 @@ export function mountFlight(host, options = {}) {
       state.complete ||
       !!state.pending ||
       (landing && state.lander.mode === 'auto');
-    refs.restart.innerHTML = icon('rewind') + (resetArmed ? 'Confirm restart' : 'Restart mission');
+    refs.restart.innerHTML = icon('rewind') + (resetArmed ? 'Confirm restart' : 'Restart flight');
     refs.keep.hidden = !resetArmed;
   }
   function render() {
@@ -311,7 +339,7 @@ export function mountFlight(host, options = {}) {
     refs.pause.title = paused ? 'Resume flight' : 'Pause flight';
     refs.pause.disabled = state.status !== 'flying';
     refs.warp.disabled = state.status !== 'flying';
-    refs.targetLegend.hidden = state.mission === 'survey';
+    refs.targetLegend.hidden = state.mission !== 'relay' && state.mission !== 'station';
     refs.alt.textContent = altitude(o.radius, body);
     refs.speed.textContent = o.speed.toFixed(2) + ' km/s';
     refs.ap.textContent = altitude(o.apo, body);
@@ -459,6 +487,20 @@ export function mountFlight(host, options = {}) {
     resetArmed = false;
     render();
   };
+  function quickBurn(direction) {
+    if (state.mission !== 'free') return;
+    const amount = Math.min(200, Math.hypot(...state.v) * 1000 * 0.03);
+    if (!queueBurn(state, body, direction, amount, 'now')) return;
+    checkEvents();
+    const orbit = elements(state.r, state.v, body.mu);
+    notice = 'Now flying at ' + orbit.speed.toFixed(2) + ' km/s. ' + (orbit.bound
+      ? 'Orbit high point is ' + altitude(orbit.apo, body) + '.'
+      : 'Your ship is on an escape trajectory.');
+    save();
+    render();
+  }
+  refs.speedUp.onclick = () => quickBurn('prograde');
+  refs.slowDown.onclick = () => quickBurn('retrograde');
   refs.guide.onclick = () => {
     if (state.mission === 'landing') {
       state.lander.mode = 'auto';

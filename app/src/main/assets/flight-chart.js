@@ -281,7 +281,8 @@ export function flightChart(canvas) {
     const right = [Math.cos(yaw), Math.sin(yaw), 0];
     const up = [Math.sin(yaw) * Math.sin(tilt), -Math.cos(yaw) * Math.sin(tilt), Math.cos(tilt)];
     const view = [-Math.sin(yaw) * Math.cos(tilt), Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt)];
-    const extent = Math.max(s.targetRadius, Math.min(o.apo, s.targetRadius * 5), o.radius);
+    const referenceRadius = s.targetRadius ?? s.startRadius;
+    const extent = Math.max(referenceRadius, Math.min(o.apo, referenceRadius * 5), o.radius);
     const scale = (Math.min(w * 0.386, h * 0.44) / extent) * zoom;
     const project = (r) => [cx + scale * dot(r, right), cy - scale * dot(r, up), dot(r, view)];
     const radius = Math.max(0.7, b.radius * scale);
@@ -305,11 +306,13 @@ export function flightChart(canvas) {
         width,
       });
     }
-    const target = Array.from({ length: 181 }, (_, i) => {
-      const a = (TAU * i) / 180;
-      return [Math.cos(a) * s.targetRadius, Math.sin(a) * s.targetRadius, 0];
-    });
-    if (s.mission !== 'survey') path(target, '#627b7a', [2, 5], 1.1);
+    if (s.mission === 'relay' || s.mission === 'station') {
+      const target = Array.from({ length: 181 }, (_, i) => {
+        const a = (TAU * i) / 180;
+        return [Math.cos(a) * s.targetRadius, Math.sin(a) * s.targetRadius, 0];
+      });
+      path(target, '#627b7a', [2, 5], 1.1);
+    }
     function orbitPath(orb, c, dash, width) {
       if (orb.p < b.radius * 1e-9) return;
       const max = orb.bound ? Math.PI : Math.acos(-1 / Math.max(1, orb.e)) - 0.002;

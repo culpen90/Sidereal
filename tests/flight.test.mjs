@@ -20,6 +20,33 @@ const earth = FLIGHT_BODIES.earth;
 const magnitude = (v) => Math.hypot(...v);
 const error = (a, b) => magnitude(a.map((x, i) => x - b[i]));
 
+test('free flight can fly through a mission target, coast, burn and resume without scoring', () => {
+  const flight = startFlight(earth);
+  const relay = startFlight(earth, 'relay');
+  assert.equal(flight.mission, 'free');
+  assert.equal(flight.targetRadius, undefined);
+  assert.equal(guidance(flight, earth), null);
+  assert.equal(nodeDelay(flight, earth, 'transfer'), Infinity);
+  for (let burn = 0; burn < 3 && !relay.complete; burn++) {
+    const g = guidance(relay, earth);
+    const delay = nodeDelay(relay, earth, g.node);
+    for (const ship of [flight, relay]) {
+      assert.equal(queueBurn(ship, earth, g.dir, g.amount, g.node), true);
+      advanceFlight(ship, earth, delay + 0.01);
+    }
+  }
+  assert.equal(relay.complete, true);
+  assert.deepEqual(flight.r, relay.r);
+  assert.deepEqual(flight.v, relay.v);
+  assert.equal(flight.complete, false);
+  assert.equal(missionProgress(flight, earth).achieved, false);
+  const restored = JSON.parse(JSON.stringify(flight));
+  assert.equal(validFlight(restored, earth), true);
+  assert.ok(queueBurn(restored, earth, 'prograde', 100));
+  assert.ok(restored.fuel < flight.fuel);
+  assert.ok(elements(restored.r, restored.v, earth.mu).apo > elements(flight.r, flight.v, earth.mu).apo);
+});
+
 test('coasts for 100 orbits and returns to the original circular state', () => {
   const s = startFlight(earth),
     r = s.r.slice(),
