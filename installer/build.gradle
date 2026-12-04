@@ -22,7 +22,7 @@ android {
 apply from: rootProject.file('gradle/sidereal-signing.gradle')
 
 abstract class StageEditions extends Sync {
-    @Internal abstract DirectoryProperty getAssetDirectory()
+    @OutputDirectory abstract DirectoryProperty getAssetDirectory()
 }
 
 def editions = [standard: evaluationDependsOn(':app'), standalone: evaluationDependsOn(':standalone')]
