@@ -1,0 +1,10 @@
+def keystorePath = System.getenv('SIDEREAL_KEYSTORE')
+if (keystorePath) {
+    android.signingConfigs.create('distribution') {
+        storeFile rootProject.file(keystorePath)
+        storePassword System.getenv('SIDEREAL_STORE_PASSWORD')
+        keyAlias 'sidereal'
+        keyPassword System.getenv('SIDEREAL_STORE_PASSWORD')
+    }
+    android.buildTypes.release.signingConfig = android.signingConfigs.distribution
+}

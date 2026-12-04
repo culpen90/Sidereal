@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'unsafe-inline'">
+  <title>Sidereal renderer check</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #0b1016; }
+    body { display: grid; place-items: center; }
+    canvas { display: block; width: 120px; height: 84px; }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Saturn renderer test"></canvas>
+  <script type="module" src="probe.js"></script>
+</body>
+</html>

@@ -1,3 +1,13 @@
 plugins {
     id 'com.android.application' version '9.5.1' apply false
 }
+
+// Expose each edition's actual variant to the installer, including its APK producer.
+configure([project(':app'), project(':standalone')]) { edition ->
+    edition.ext.simulatorVariants = [:]
+    edition.plugins.withId('com.android.application') {
+        edition.androidComponents.onVariants(edition.androidComponents.selector().all()) { variant ->
+            edition.simulatorVariants[variant.name] = variant
+        }
+    }
+}

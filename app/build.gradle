@@ -11,15 +11,6 @@ android {
         versionName '1.0.0'
     }
     buildTypes.debug.applicationIdSuffix = '.debug'
-    if (System.getenv('SIDEREAL_KEYSTORE')) {
-        signingConfigs {
-            distribution {
-                storeFile file(System.getenv('SIDEREAL_KEYSTORE'))
-                storePassword System.getenv('SIDEREAL_STORE_PASSWORD')
-                keyAlias 'sidereal'
-                keyPassword System.getenv('SIDEREAL_STORE_PASSWORD')
-            }
-        }
-        buildTypes.release.signingConfig signingConfigs.distribution
-    }
 }
+
+apply from: rootProject.file('gradle/sidereal-signing.gradle')

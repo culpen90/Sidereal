@@ -6,9 +6,13 @@ Sidereal is an offline Android space simulator. Start in orbit around Saturn, th
 
 ## Install
 
-Download either signed APK from the [Sidereal v1.0 release](https://github.com/culpen90/Sidereal/releases/tag/v1.0). The release includes SHA-256 checksums for both downloads.
+On Android 8 or newer, download [Sidereal-Installer.apk](https://github.com/culpen90/Sidereal/releases/latest/download/Sidereal-Installer.apk). The installer contains both simulator editions and works offline.
 
-Choose the standard APK for Android 8 or later with Android System WebView 90 or newer. On an ARM64 device with an older or missing WebView, install **Sidereal Standalone**. The standalone edition includes GeckoView and has its own save storage. Both editions use the same simulation assets.
+1. Install the downloaded APK, then open **Sidereal Installer**.
+2. The installer tests your phone and selects an edition. If Android asks, enable **Allow from this source** for Sidereal Installer and return to the app.
+3. Confirm **Install** in Android’s prompt, then open the simulator.
+
+On a fresh install, the installer checks the active WebView version and tests whether it can render a Saturn scene with the simulator’s own code. Phones that pass with WebView 90 or newer get the standard edition. ARM64 phones with an older, missing or failing WebView get **Sidereal Standalone**, which includes GeckoView. The installer keeps a compatible edition you already use, so you can keep its saves. If neither edition can run, enable or update your phone’s WebView and try again.
 
 ## Fly and experiment
 
@@ -38,12 +42,11 @@ The planetary parameters and orbital seeds use [JPL physical parameters](https:/
 The project uses the Gradle wrapper and the Android SDK. The standard app uses the framework WebView. The standalone build uses Android SDK 37.2 and a pinned ARM64 Mozilla GeckoView. Node.js 22 or newer runs the physics regression suite.
 
 ```sh
-./gradlew :app:assembleDebug
-./gradlew :standalone:assembleDebug
+./gradlew :installer:assembleDebug :installer:testDebugUnitTest
 npm test
 ```
 
-Open the project in Android Studio or install a built APK with `adb install -r path/to.apk`. For signed release builds, set `SIDEREAL_KEYSTORE` and `SIDEREAL_STORE_PASSWORD` with the `sidereal` key alias, then run `./gradlew :app:assembleRelease :standalone:assembleRelease`. Signing credentials are kept outside the project.
+The installer build packages both simulator APKs automatically. To try the debug build, run `adb install -r installer/build/outputs/apk/debug/installer-debug.apk` and open Sidereal Installer. For a signed release, set `SIDEREAL_KEYSTORE` and `SIDEREAL_STORE_PASSWORD` for the `sidereal` key alias and run `./gradlew :installer:assembleRelease`. The signed installer is written to `installer/build/outputs/apk/release/installer-release.apk`.
 
 The standalone renderer is Mozilla GeckoView 161.0.20261130185826. Mozilla publishes its license notices in the bundled engine and provides the [Java source archive for this GeckoView build](https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/161.0.20261130185826/geckoview-arm64-v8a-161.0.20261130185826-sources.jar).
 

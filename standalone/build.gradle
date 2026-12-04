@@ -27,18 +27,9 @@ android {
     sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/document-source').get().asFile)
     sourceSets.main.res.srcDir(rootProject.file('app/src/main/res'))
     sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/simulator-assets').get().asFile)
-    if (System.getenv('SIDEREAL_KEYSTORE')) {
-        signingConfigs {
-            distribution {
-                storeFile file(System.getenv('SIDEREAL_KEYSTORE'))
-                storePassword System.getenv('SIDEREAL_STORE_PASSWORD')
-                keyAlias 'sidereal'
-                keyPassword System.getenv('SIDEREAL_STORE_PASSWORD')
-            }
-        }
-        buildTypes.release.signingConfig signingConfigs.distribution
-    }
 }
+
+apply from: rootProject.file('gradle/sidereal-signing.gradle')
 
 tasks.named('preBuild').configure { dependsOn(simulatorAssets, documentSource) }
 

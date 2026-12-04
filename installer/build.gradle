@@ -1,0 +1,65 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuildConfigField
+
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'dev.sidereal.observatory.installer'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.sidereal.observatory.installer'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.1'
+    }
+    buildTypes.debug.applicationIdSuffix = '.debug'
+    buildFeatures.buildConfig = true
+    androidResources.noCompress.add('apk')
+    sourceSets.main.res.srcDir(rootProject.file('app/src/main/res'))
+}
+
+apply from: rootProject.file('gradle/sidereal-signing.gradle')
+
+abstract class StageEditions extends Sync {
+    @Internal abstract DirectoryProperty getAssetDirectory()
+}
+
+def editions = [standard: evaluationDependsOn(':app'), standalone: evaluationDependsOn(':standalone')]
+androidComponents.onVariants(androidComponents.selector().all()) { installer ->
+    def stage = tasks.register("stage${installer.name.capitalize()}Editions", StageEditions) {
+        into(assetDirectory)
+        from(rootProject.file('app/src/main/assets')) {
+            include 'sim.js', 'scene.js', 'planet-art.js', 'surfaces/saturn.jpg', 'surfaces/rings.png'
+        }
+    }
+    editions.each { name, module ->
+        def edition = module.simulatorVariants[installer.name]
+        def prefix = name.toUpperCase(Locale.ROOT)
+        installer.manifestPlaceholders.put(name + 'Package', edition.applicationId)
+        installer.buildConfigFields.put(prefix + '_PACKAGE', edition.applicationId.map {
+            new BuildConfigField('String', '"' + it + '"', null)
+        })
+        installer.buildConfigFields.put(prefix + '_VERSION_CODE', edition.outputs.first().versionCode.map {
+            new BuildConfigField('int', it.toString(), null)
+        })
+        stage.configure {
+            from(edition.artifacts.get(SingleArtifact.APK.INSTANCE)) {
+                include '*.apk'
+                eachFile { apk ->
+                    if (apk.name.endsWith('-unsigned.apk')) {
+                        throw new GradleException('Set SIDEREAL_KEYSTORE and SIDEREAL_STORE_PASSWORD to embed signed release APKs.')
+                    }
+                    apk.name = name + '.apk'
+                }
+            }
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+        }
+    }
+    installer.sources.assets.addGeneratedSourceDirectory(stage, { it.assetDirectory })
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+}

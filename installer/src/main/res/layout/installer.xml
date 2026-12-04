@@ -1,0 +1,26 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:fitsSystemWindows="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:orientation="vertical" android:padding="24dp">
+        <FrameLayout android:id="@+id/probe_host" android:layout_width="144dp"
+            android:layout_height="120dp" android:importantForAccessibility="noHideDescendants">
+            <ImageView android:layout_width="80dp" android:layout_height="80dp"
+                android:layout_gravity="center" android:src="@drawable/ic_sidereal"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <TextView android:id="@+id/title" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:gravity="center" android:textSize="28sp" android:textColor="#F6F1E9" />
+        <TextView android:id="@+id/details" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:maxWidth="420dp" android:gravity="center" android:textSize="17sp"
+            android:lineSpacingExtra="3dp" android:textColor="#CCD2D8"
+            android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/action" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="20dp"
+            android:minHeight="48dp" android:paddingLeft="24dp" android:paddingRight="24dp"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:textColor="#171510" android:backgroundTint="#E5BD87" />
+    </LinearLayout>
+</ScrollView>

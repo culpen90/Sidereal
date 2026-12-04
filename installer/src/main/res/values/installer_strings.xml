@@ -1,0 +1,24 @@
+<resources>
+    <string name="installer_name">Sidereal Installer</string>
+    <string name="standard_title">Sidereal</string>
+    <string name="standalone_title">Sidereal Standalone</string>
+    <string name="testing_title">Testing your phone</string>
+    <string name="testing_detail">Checking whether your phone can draw the simulator’s Saturn scene.</string>
+    <string name="standard_reason">Your phone rendered the test scene successfully. Sidereal can use its built-in WebView.</string>
+    <string name="standalone_reason">This edition includes a rendering engine for your ARM64 phone.</string>
+    <string name="allow_source">%1$s\n\nAllow installation from this source in Android settings, then return here.</string>
+    <string name="allow_button">Allow installation</string>
+    <string name="install_button">Install %1$s</string>
+    <string name="open_button">Open %1$s</string>
+    <string name="ready">%1$s is installed and ready to open.</string>
+    <string name="preparing">Preparing %1$s for Android’s installer…</string>
+    <string name="review">Confirm installation in the Android prompt.</string>
+    <string name="incomplete">Installation didn’t finish. You can try again.</string>
+    <string name="no_space">Couldn’t prepare the APK. Check available storage and try again.</string>
+    <string name="unavailable_settings">Android couldn’t open installation settings. Check “Install unknown apps” in Settings.</string>
+    <string name="unavailable_installer">Android couldn’t open its package installer on this device.</string>
+    <string name="unavailable_app">Android couldn’t open the simulator. Check that the app is enabled in Settings.</string>
+    <string name="unsupported_title">A working WebView is needed</string>
+    <string name="unsupported_detail">Your phone couldn’t run the standard edition’s renderer. Enable or update Android System WebView, then check again. The Standalone edition requires ARM64.</string>
+    <string name="check_again">Check again</string>
+</resources>
